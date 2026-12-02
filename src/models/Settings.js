@@ -24,6 +24,15 @@ const settingsSchema = new mongoose.Schema(
     phone:    { type: String, default: '' },
     email:    { type: String, default: '' },
     whatsapp: { type: String, default: '' },
+    // Multiple contact points (first entry is the primary one, mirrored to phone/email)
+    phones: {
+      type: [{ label: { type: String, trim: true, default: '' }, value: { type: String, trim: true, default: '' } }],
+      default: [],
+    },
+    emails: {
+      type: [{ label: { type: String, trim: true, default: '' }, value: { type: String, trim: true, lowercase: true, default: '' } }],
+      default: [],
+    },
     // Contact page extras
     contactPhone:    { type: String, default: '' },
     contactEmail:    { type: String, default: '' },

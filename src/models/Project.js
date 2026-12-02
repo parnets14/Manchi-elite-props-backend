@@ -28,9 +28,12 @@ const projectSchema = new mongoose.Schema(
     highlights:   { type: [String], default: [] },
     configs: {
       type: [{
-        bhk:   { type: String, trim: true },
-        price: { type: String, trim: true },
-        size:  { type: String, trim: true },
+        bhk:       { type: String, trim: true },
+        price:     { type: String, trim: true },
+        size:      { type: String, trim: true },
+        bathrooms: { type: String, trim: true, default: '' },
+        balconies: { type: String, trim: true, default: '' },
+        img:       { type: String, trim: true, default: '' },   // floor plan image
       }],
       default: [],
     },
