@@ -46,12 +46,17 @@ const getSettings = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// Fields the client must never overwrite
+const SYSTEM_FIELDS = ['_id', 'id', 'key', 'createdAt', 'updatedAt', '__v'];
+
 // PUT /api/settings  (protected)
 const updateSettings = async (req, res, next) => {
   try {
+    const update = { ...req.body };
+    SYSTEM_FIELDS.forEach(f => delete update[f]);
     const doc = await Settings.findOneAndUpdate(
       { key: 'site' },
-      { $set: req.body },
+      { $set: update },
       { new: true, upsert: true, runValidators: true }
     );
     res.json({ success: true, data: doc });

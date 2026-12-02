@@ -37,6 +37,8 @@ const projectSchema = new mongoose.Schema(
       }],
       default: [],
     },
+    // Exact map location (Google Maps link or embed code), optional
+    mapLink: { type: String, trim: true, default: '' },
     // Project details page (all optional)
     developer:   { type: String, trim: true, default: '' },
     about:       { type: String, default: '' },
