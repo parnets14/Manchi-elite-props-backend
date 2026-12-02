@@ -1,0 +1,88 @@
+const express    = require('express');
+const cors       = require('cors');
+const helmet     = require('helmet');
+const morgan     = require('morgan');
+const rateLimit  = require('express-rate-limit');
+const path       = require('path');
+
+const errorHandler = require('./middleware/errorHandler');
+
+// ── Route imports ─────────────────────────────────────────────────────────────
+const authRoutes        = require('./routes/authRoutes');
+const projectRoutes     = require('./routes/projectRoutes');
+const testimonialRoutes = require('./routes/testimonialRoutes');
+const blogRoutes        = require('./routes/blogRoutes');
+const enquiryRoutes     = require('./routes/enquiryRoutes');
+const bannerRoutes      = require('./routes/bannerRoutes');
+const settingsRoutes    = require('./routes/settingsRoutes');
+const uploadRoutes      = require('./routes/uploadRoutes');
+const aboutPageRoutes   = require('./routes/aboutPageRoutes');
+
+const app = express();
+
+// ── Security headers ──────────────────────────────────────────────────────────
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+// ── CORS ──────────────────────────────────────────────────────────────────────
+app.use(cors({
+  origin:      process.env.CLIENT_URL || 'http://localhost:5173',
+  credentials: true,
+}));
+
+// ── Rate limiting ─────────────────────────────────────────────────────────────
+// Auth: strict — 30 attempts per 15 min per IP
+app.use('/api/auth', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit:    30,
+  message:  'Too many login attempts. Try again in 15 minutes.',
+  standardHeaders: 'draft-7',
+  legacyHeaders:   false,
+}));
+
+// General API: generous in dev, tighter in production
+const isProduction = process.env.NODE_ENV === 'production';
+app.use('/api', rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit:    isProduction ? 500 : 5000,   // 5000/10min in dev — effectively no limit
+  standardHeaders: 'draft-7',
+  legacyHeaders:   false,
+  skip: (req) => req.path.startsWith('/auth'), // auth has its own limiter above
+}));
+
+// ── Body parsers ──────────────────────────────────────────────────────────────
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// ── Logging ───────────────────────────────────────────────────────────────────
+if (process.env.NODE_ENV === 'development') {
+  app.use(morgan('dev'));
+}
+
+// ── Static files (uploaded media) ─────────────────────────────────────────────
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// ── Health check ──────────────────────────────────────────────────────────────
+app.get('/api/health', (req, res) => {
+  res.json({ success: true, message: 'MEP API is running', env: process.env.NODE_ENV });
+});
+
+// ── API routes ────────────────────────────────────────────────────────────────
+app.use('/api/auth',         authRoutes);
+app.use('/api/projects',     projectRoutes);
+app.use('/api/testimonials', testimonialRoutes);
+app.use('/api/blogs',        blogRoutes);
+app.use('/api/enquiries',    enquiryRoutes);
+app.use('/api/banner',       bannerRoutes);
+app.use('/api/settings',     settingsRoutes);
+app.use('/api/upload',       uploadRoutes);
+app.use('/api/about',        aboutPageRoutes);
+
+// ── 404 ───────────────────────────────────────────────────────────────────────
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });
+});
+
+// ── Global error handler ──────────────────────────────────────────────────────
+app.use(errorHandler);
+
+module.exports = app;
