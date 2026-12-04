@@ -1,19 +1,8 @@
 const multer = require('multer');
 const path   = require('path');
-const fs     = require('fs');
+const { getBucket } = require('../utils/gridfs');
 
 const MAX_MB = parseInt(process.env.MAX_FILE_SIZE_MB || '10', 10);
-
-// Absolute paths — works regardless of CWD
-const UPLOAD_ROOT = path.join(__dirname, '../../uploads');
-const IMAGE_DIR   = path.join(UPLOAD_ROOT, 'images');
-const VIDEO_DIR   = path.join(UPLOAD_ROOT, 'videos');
-const DOC_DIR     = path.join(UPLOAD_ROOT, 'docs');
-
-// Ensure directories exist at startup
-[IMAGE_DIR, VIDEO_DIR, DOC_DIR].forEach((dir) => {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-});
 
 // Allowed MIME types
 const ALLOWED_IMAGE_MIME = new Set([
@@ -29,25 +18,38 @@ const isAllowedImage = (mime) => ALLOWED_IMAGE_MIME.has(mime);
 const isAllowedVideo = (mime) => ALLOWED_VIDEO_MIME.has(mime);
 const isAllowedDoc   = (mime) => mime === 'application/pdf';
 
-const storage = multer.diskStorage({
-  destination(req, file, cb) {
-    cb(null, isAllowedVideo(file.mimetype) ? VIDEO_DIR : isAllowedDoc(file.mimetype) ? DOC_DIR : IMAGE_DIR);
-  },
-  filename(req, file, cb) {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+const folderFor = (mime) =>
+  isAllowedVideo(mime) ? 'videos' : isAllowedDoc(mime) ? 'docs' : 'images';
+
+const MIME_EXT = {
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif',
+  'image/webp': '.webp', 'video/mp4': '.mp4', 'video/webm': '.webm',
+  'video/quicktime': '.mov', 'application/pdf': '.pdf',
+};
+
+// Custom multer storage engine. Uploaded files are streamed into MongoDB (GridFS)
+// instead of the local disk, so they survive restarts and redeploys on hosts with
+// a temporary disk (e.g. Render). Files are stored as "<folder>/<filename>" and
+// served from /uploads/<folder>/<filename> (see app.js).
+const storage = {
+  _handleFile(req, file, cb) {
+    const folder = folderFor(file.mimetype);
     // Preserve original extension; fall back to mime-based extension
-    let ext = path.extname(file.originalname).toLowerCase();
-    if (!ext) {
-      const mimeExt = {
-        'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif',
-        'image/webp': '.webp', 'video/mp4': '.mp4', 'video/webm': '.webm',
-        'video/quicktime': '.mov', 'application/pdf': '.pdf',
-      };
-      ext = mimeExt[file.mimetype] || '';
-    }
-    cb(null, `${unique}${ext}`);
+    const ext = path.extname(file.originalname).toLowerCase() || MIME_EXT[file.mimetype] || '';
+    const filename = `${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
+
+    const out = getBucket().openUploadStream(`${folder}/${filename}`, {
+      metadata: { folder, contentType: file.mimetype, originalName: file.originalname },
+    });
+    file.stream.pipe(out);
+    out.on('error', cb);
+    out.on('finish', () => cb(null, { folder, filename, size: out.length, gridId: out.id }));
   },
-});
+  _removeFile(req, file, cb) {
+    if (!file.gridId) return cb(null);
+    getBucket().delete(file.gridId).then(() => cb(null), () => cb(null));
+  },
+};
 
 const fileFilter = (req, file, cb) => {
   if (isAllowedImage(file.mimetype) || isAllowedVideo(file.mimetype) || isAllowedDoc(file.mimetype)) {

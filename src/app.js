@@ -59,7 +59,9 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // ── Static files (uploaded media) ─────────────────────────────────────────────
+// Legacy files on local disk first, then files stored in MongoDB (GridFS)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', require('./routes/mediaRoutes'));
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {

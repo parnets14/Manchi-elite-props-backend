@@ -41,8 +41,7 @@ const uploadBannerMedia = async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
 
-    const isVideo = req.file.destination.includes(`${require('path').sep}videos`);
-    const fileUrl = `/uploads/${isVideo ? 'videos' : 'images'}/${req.file.filename}`;
+    const fileUrl = `/uploads/${req.file.folder === 'videos' ? 'videos' : 'images'}/${req.file.filename}`;
     const doc = await Banner.findOneAndUpdate(
       { key: 'home' },
       { $set: { bgImage: fileUrl } },

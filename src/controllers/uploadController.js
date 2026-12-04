@@ -1,5 +1,6 @@
 const path = require('path');
 const fs   = require('fs');
+const { deleteByName } = require('../utils/gridfs');
 
 // POST /api/upload  (protected)
 // General-purpose file upload — returns the public URL
@@ -8,8 +9,7 @@ const uploadFile = (req, res) => {
     return res.status(400).json({ success: false, message: 'No file uploaded' });
   }
 
-  const folder = path.basename(req.file.destination); // images | videos | docs
-  const url    = `/uploads/${folder}/${req.file.filename}`;
+  const url = `/uploads/${req.file.folder}/${req.file.filename}`; // folder: images | videos | docs
 
   res.json({
     success: true,
@@ -21,21 +21,31 @@ const uploadFile = (req, res) => {
 };
 
 // DELETE /api/upload  (protected) — body: { url: '/uploads/images/...' }
-const deleteFile = (req, res) => {
-  const { url } = req.body;
-  if (!url) return res.status(400).json({ success: false, message: 'url is required' });
+const deleteFile = async (req, res, next) => {
+  try {
+    const { url } = req.body;
+    if (!url) return res.status(400).json({ success: false, message: 'url is required' });
 
-  // Prevent path traversal
-  const filename = path.basename(url);
-  const folder   = url.includes('/videos/') ? 'videos' : url.includes('/docs/') ? 'docs' : 'images';
-  const filePath = path.join(__dirname, '../../uploads', folder, filename);
+    // Prevent path traversal
+    const filename = path.basename(url);
+    const folder   = url.includes('/videos/') ? 'videos' : url.includes('/docs/') ? 'docs' : 'images';
 
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ success: false, message: 'File not found' });
+    let removed = await deleteByName(`${folder}/${filename}`);
+
+    // Legacy files that were saved on disk before the move to MongoDB
+    const legacyPath = path.join(__dirname, '../../uploads', folder, filename);
+    if (fs.existsSync(legacyPath)) {
+      fs.unlinkSync(legacyPath);
+      removed = true;
+    }
+
+    if (!removed) {
+      return res.status(404).json({ success: false, message: 'File not found' });
+    }
+    res.json({ success: true, message: 'File deleted' });
+  } catch (err) {
+    next(err);
   }
-
-  fs.unlinkSync(filePath);
-  res.json({ success: true, message: 'File deleted' });
 };
 
 module.exports = { uploadFile, deleteFile };
