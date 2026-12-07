@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const projectSchema = new mongoose.Schema(
   {
     name:     { type: String, required: true, trim: true },
-    type:     { type: String, required: true, enum: ['Residential', 'Apartment', 'Villa', 'Commercial', 'Plot'] },
+    type:     { type: String, required: true, trim: true },   // free text, e.g. "Apartment", "Golf Villas"
     category: { type: String, required: true, enum: ['apartment', 'villa', 'commercial', 'plot'] },
     location: { type: String, required: true, trim: true },
     zone: {

@@ -9,7 +9,8 @@ const getProjects = async (req, res, next) => {
     if (status)   filter.status   = status;
     if (featured) filter.featured = featured === 'true';
 
-    const projects = await Project.find(filter).sort({ createdAt: -1 });
+    // Upload order: the first project added is shown first
+    const projects = await Project.find(filter).sort({ createdAt: 1, _id: 1 });
     res.json({ success: true, count: projects.length, data: projects });
   } catch (err) { next(err); }
 };
