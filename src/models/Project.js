@@ -25,6 +25,11 @@ const projectSchema = new mongoose.Schema(
     units:        { type: String, trim: true, default: '' },
     totalArea:    { type: String, trim: true, default: '' },
     pricePerSqft: { type: String, trim: true, default: '' },
+    towers:       { type: String, trim: true, default: '' },
+    availability: { type: String, trim: true, default: '' },
+    landmark:     { type: String, trim: true, default: '' },
+    approval:     { type: String, trim: true, default: '' },
+    katha:        { type: String, trim: true, default: '' },
     highlights:   { type: [String], default: [] },
     configs: {
       type: [{
