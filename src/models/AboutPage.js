@@ -7,6 +7,10 @@ const cardSchema = new mongoose.Schema({
   desc:  { type: String, default: '' },
 });
 
+const locationSchema = new mongoose.Schema({
+  area: { type: String, default: '' },
+  type: { type: String, default: '' },
+});
 const teamSchema = new mongoose.Schema({
   name: { type: String, default: '' },
   role: { type: String, default: '' },
@@ -31,6 +35,7 @@ const aboutPageSchema = new mongoose.Schema(
     // Lists
     whyUs:          [cardSchema],
     team:           [teamSchema],
+    locations:      [locationSchema],   // Areas We Serve
 
   },
   { timestamps: true }

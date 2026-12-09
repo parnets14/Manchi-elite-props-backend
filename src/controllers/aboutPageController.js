@@ -32,6 +32,20 @@ const DEFAULT_ABOUT = {
     { name: 'Ananya Patel',  role: 'Legal & Compliance', img: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80', bio: 'RERA specialist ensuring every transaction is legally sound and fully compliant.' },
   ],
 
+  locations: [
+    { area: 'Whitefield',        type: 'IT Corridor' },
+    { area: 'Electronic City',   type: 'Tech Hub' },
+    { area: 'Outer Ring Road',   type: 'Commercial Zone' },
+    { area: 'Sarjapur Road',     type: 'Premium Villas' },
+    { area: 'Hebbal',            type: 'Residential' },
+    { area: 'Yelahanka',         type: 'Affordable Homes' },
+    { area: 'Devanahalli',       type: 'Emerging Zone' },
+    { area: 'Hoskote',           type: 'Plotted Dev.' },
+    { area: 'Kanakapura Road',   type: 'Luxury Villas' },
+    { area: 'Bannerghatta Road', type: 'Metro Corridor' },
+    { area: 'Thanisandra',       type: 'North Bangalore' },
+    { area: 'Budigere Cross',    type: 'Township Zone' },
+  ],
 };
 
 // Only these keys can be written through the API
@@ -42,6 +56,11 @@ const getAboutPage = async (req, res, next) => {
   try {
     let doc = await AboutPage.findOne({ key: 'about' });
     if (!doc) doc = await AboutPage.create(DEFAULT_ABOUT);
+    // Documents created before 'Areas We Serve' was editable: seed the list once
+    const raw = await AboutPage.collection.findOne({ key: 'about' }, { projection: { locations: 1 } });
+    if (raw && raw.locations === undefined) {
+      doc = await AboutPage.findOneAndUpdate({ key: 'about' }, { $set: { locations: DEFAULT_ABOUT.locations } }, { new: true });
+    }
     res.json({ success: true, data: doc });
   } catch (err) { next(err); }
 };
