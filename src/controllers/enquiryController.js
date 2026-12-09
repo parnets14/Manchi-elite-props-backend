@@ -1,9 +1,11 @@
 const Enquiry = require('../models/Enquiry');
+const { sendEnquiryMail } = require('../utils/mailer');
 
 // POST /api/enquiries  — public (contact form)
 const createEnquiry = async (req, res, next) => {
   try {
     const doc = await Enquiry.create(req.body);
+    sendEnquiryMail(doc); // fire and forget, errors are logged inside
     res.status(201).json({ success: true, message: 'Enquiry submitted successfully', data: doc });
   } catch (err) { next(err); }
 };
