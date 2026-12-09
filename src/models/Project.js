@@ -63,6 +63,7 @@ const projectSchema = new mongoose.Schema(
     builderLogo: { type: String, trim: true, default: '' },
     brochure: { type: String, trim: true, default: '' },   // PDF url
     featured: { type: Boolean, default: false },
+    homePriority: { type: Number, default: 0, min: 0 },   // 1 = first on the home page, 0 = no preference
     img:      { type: String, default: '' },
     desc:     { type: String, default: '' },
   },

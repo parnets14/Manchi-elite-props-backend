@@ -56,6 +56,18 @@ const settingsSchema = new mongoose.Schema(
     aboutBullets:    [bulletSchema],
     aboutCta1:       { type: String, default: 'Discover Our Story' },
     aboutCta2:       { type: String, default: 'Talk to an Expert' },
+    // Services section (Home page)
+    servicesLabel:       { type: String, default: 'What We Offer' },
+    servicesHeading:     { type: String, default: 'Our' },
+    servicesHeadingGold: { type: String, default: 'Services' },
+    services: {
+      type: [{
+        icon:  { type: String, trim: true, default: 'home' },
+        title: { type: String, trim: true, default: '' },
+        desc:  { type: String, trim: true, default: '' },
+      }],
+      default: [],
+    },
   },
   { timestamps: true }
 );

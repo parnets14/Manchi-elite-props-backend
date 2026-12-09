@@ -3,6 +3,7 @@ const path   = require('path');
 const { getBucket } = require('../utils/gridfs');
 
 const MAX_MB = parseInt(process.env.MAX_FILE_SIZE_MB || '10', 10);
+const MAX_VIDEO_MB = parseInt(process.env.MAX_VIDEO_SIZE_MB || '100', 10);
 
 // Allowed MIME types
 const ALLOWED_IMAGE_MIME = new Set([
@@ -41,7 +42,7 @@ const storage = {
     const out = getBucket().openUploadStream(`${folder}/${filename}`, {
       metadata: { folder, contentType: file.mimetype, originalName: file.originalname },
     });
-    file.stream.pipe(out);
+    // Images and docs keep the smaller limit; only videos may use the larger one\n    if (!isAllowedVideo(file.mimetype)) {\n      let bytes = 0;\n      file.stream.on('data', (chunk) => {\n        bytes += chunk.length;\n        if (bytes > MAX_MB * 1024 * 1024) {\n          file.stream.unpipe(out);\n          out.destroy(new multer.MulterError('LIMIT_FILE_SIZE'));\n        }\n      });\n    }\n    file.stream.pipe(out);
     out.on('error', cb);
     out.on('finish', () => cb(null, { folder, filename, size: out.length, gridId: out.id }));
   },
@@ -64,7 +65,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: MAX_MB * 1024 * 1024 },
+  limits: { fileSize: Math.max(MAX_MB, MAX_VIDEO_MB) * 1024 * 1024 },
 });
 
 module.exports = upload;

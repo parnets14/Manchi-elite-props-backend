@@ -17,6 +17,7 @@ const bannerRoutes      = require('./routes/bannerRoutes');
 const settingsRoutes    = require('./routes/settingsRoutes');
 const uploadRoutes      = require('./routes/uploadRoutes');
 const aboutPageRoutes   = require('./routes/aboutPageRoutes');
+const landRoutes        = require('./routes/landRoutes');
 
 const app = express();
 
@@ -78,6 +79,7 @@ app.use('/api/banner',       bannerRoutes);
 app.use('/api/settings',     settingsRoutes);
 app.use('/api/upload',       uploadRoutes);
 app.use('/api/about',        aboutPageRoutes);
+app.use('/api/lands',        landRoutes);
 
 // ── 404 ───────────────────────────────────────────────────────────────────────
 app.use((req, res) => {
