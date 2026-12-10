@@ -1,23 +1,27 @@
+const path       = require('path');
+// Load .env from this file's folder, not from wherever pm2 was started
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express    = require('express');
 const cors       = require('cors');
 const helmet     = require('helmet');
 const morgan     = require('morgan');
 const rateLimit  = require('express-rate-limit');
-const path       = require('path');
 
-const errorHandler = require('./middleware/errorHandler');
+const errorHandler = require('./src/middleware/errorHandler');
+const connectDB    = require('./src/config/db');
 
 // ── Route imports ─────────────────────────────────────────────────────────────
-const authRoutes        = require('./routes/authRoutes');
-const projectRoutes     = require('./routes/projectRoutes');
-const testimonialRoutes = require('./routes/testimonialRoutes');
-const blogRoutes        = require('./routes/blogRoutes');
-const enquiryRoutes     = require('./routes/enquiryRoutes');
-const bannerRoutes      = require('./routes/bannerRoutes');
-const settingsRoutes    = require('./routes/settingsRoutes');
-const uploadRoutes      = require('./routes/uploadRoutes');
-const aboutPageRoutes   = require('./routes/aboutPageRoutes');
-const landRoutes        = require('./routes/landRoutes');
+const authRoutes        = require('./src/routes/authRoutes');
+const projectRoutes     = require('./src/routes/projectRoutes');
+const testimonialRoutes = require('./src/routes/testimonialRoutes');
+const blogRoutes        = require('./src/routes/blogRoutes');
+const enquiryRoutes     = require('./src/routes/enquiryRoutes');
+const bannerRoutes      = require('./src/routes/bannerRoutes');
+const settingsRoutes    = require('./src/routes/settingsRoutes');
+const uploadRoutes      = require('./src/routes/uploadRoutes');
+const aboutPageRoutes   = require('./src/routes/aboutPageRoutes');
+const landRoutes        = require('./src/routes/landRoutes');
+const mediaRoutes       = require('./src/routes/mediaRoutes');
 
 const app = express();
 
@@ -76,8 +80,8 @@ if (process.env.NODE_ENV === 'development') {
 
 // ── Static files (uploaded media) ─────────────────────────────────────────────
 // Legacy files on local disk first, then files stored in MongoDB (GridFS)
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
-app.use('/uploads', require('./routes/mediaRoutes'));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', mediaRoutes);
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
@@ -96,8 +100,8 @@ app.use('/api/upload',       uploadRoutes);
 app.use('/api/about',        aboutPageRoutes);
 app.use('/api/lands',        landRoutes);
 
-// ── Frontend build (copied into Backend/build) ────────────────────────────────
-const frontendBuild = path.join(__dirname, '../build');
+// ── Frontend build (Backend/build) ────────────────────────────────────────────
+const frontendBuild = path.join(__dirname, 'build');
 app.use(express.static(frontendBuild));
 
 // Send all non-API requests to index.html (SPA routing)
@@ -113,5 +117,14 @@ app.use((req, res) => {
 
 // ── Global error handler ──────────────────────────────────────────────────────
 app.use(errorHandler);
+
+// ── Start server ──────────────────────────────────────────────────────────────
+const PORT = process.env.PORT || 9601;
+
+connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`🚀  Server running on http://localhost:${PORT} [${process.env.NODE_ENV}]`);
+  });
+});
 
 module.exports = app;
