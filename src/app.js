@@ -22,7 +22,22 @@ const landRoutes        = require('./routes/landRoutes');
 const app = express();
 
 // ── Security headers ──────────────────────────────────────────────────────────
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+// Site is served over plain HTTP, so don't force HTTPS upgrades or send
+// headers that browsers ignore on untrusted origins. Remove these overrides
+// once a valid SSL certificate is installed.
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginOpenerPolicy:   false,
+  originAgentCluster:        false,
+  hsts:                      false,
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'upgrade-insecure-requests': null,
+      'img-src': ["'self'", 'data:', 'blob:', 'https:', 'http:'],
+    },
+  },
+}));
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
 app.use(cors({
@@ -80,6 +95,16 @@ app.use('/api/settings',     settingsRoutes);
 app.use('/api/upload',       uploadRoutes);
 app.use('/api/about',        aboutPageRoutes);
 app.use('/api/lands',        landRoutes);
+
+// ── Frontend build (copied into Backend/build) ────────────────────────────────
+const frontendBuild = path.join(__dirname, '../build');
+app.use(express.static(frontendBuild));
+
+// Send all non-API requests to index.html (SPA routing)
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+  return res.sendFile(path.join(frontendBuild, 'index.html'));
+});
 
 // ── 404 ───────────────────────────────────────────────────────────────────────
 app.use((req, res) => {
