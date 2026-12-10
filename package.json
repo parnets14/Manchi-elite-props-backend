@@ -1,11 +1,11 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "server.js",
+  "main": "app.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node app.js",
     "build": "echo \"No build step needed for the backend\"",
-    "dev": "nodemon server.js",
+    "dev": "nodemon app.js",
     "seed": "node src/utils/seed.js"
   },
   "keywords": [],
