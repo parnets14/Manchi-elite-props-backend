@@ -34,9 +34,9 @@ app.use(cors({
 // Auth: strict — 30 attempts per 15 min per IP
 app.use('/api/auth', rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit:    30,
+  max:      30,
   message:  'Too many login attempts. Try again in 15 minutes.',
-  standardHeaders: 'draft-7',
+  standardHeaders: true,
   legacyHeaders:   false,
 }));
 
@@ -44,8 +44,8 @@ app.use('/api/auth', rateLimit({
 const isProduction = process.env.NODE_ENV === 'production';
 app.use('/api', rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit:    isProduction ? 500 : 5000,   // 5000/10min in dev — effectively no limit
-  standardHeaders: 'draft-7',
+  max:      isProduction ? 500 : 5000,   // 5000/10min in dev — effectively no limit
+  standardHeaders: true,
   legacyHeaders:   false,
   skip: (req) => req.path.startsWith('/auth'), // auth has its own limiter above
 }));

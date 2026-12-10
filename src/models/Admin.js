@@ -11,7 +11,7 @@ const adminSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Mongoose 9 async pre-save — do NOT call next(), just return
+// Async pre-save hook: do NOT call next(), just return
 adminSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(12);
