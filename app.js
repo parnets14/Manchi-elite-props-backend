@@ -25,6 +25,10 @@ const mediaRoutes       = require('./src/routes/mediaRoutes');
 
 const app = express();
 
+// Behind a reverse proxy on the host; needed so express-rate-limit reads the
+// client IP from X-Forwarded-For.
+app.set('trust proxy', 1);
+
 // ── Security headers ──────────────────────────────────────────────────────────
 // Site is served over plain HTTP, so don't force HTTPS upgrades or send
 // headers that browsers ignore on untrusted origins. Remove these overrides
@@ -85,7 +89,17 @@ app.use('/uploads', mediaRoutes);
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'MEP API is running', env: process.env.NODE_ENV });
+  const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+  res.json({
+    success: true,
+    message: 'MEP API is running',
+    env:     process.env.NODE_ENV,
+    port:    PORT,
+    node:    process.version,
+    db:      states[require('mongoose').connection.readyState] || 'unknown',
+    dbError: connectDB.lastError,
+    mongoUriSet: Boolean(process.env.MONGO_URI),
+  });
 });
 
 // ── API routes ────────────────────────────────────────────────────────────────
@@ -121,10 +135,9 @@ app.use(errorHandler);
 // ── Start server ──────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 9601;
 
-connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`🚀  Server running on http://localhost:${PORT} [${process.env.NODE_ENV}]`);
-  });
+// Listen first so the proxy always gets a response, then connect to MongoDB.
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT} [${process.env.NODE_ENV}]`);
 });
-
+connectDB();
 module.exports = app;
