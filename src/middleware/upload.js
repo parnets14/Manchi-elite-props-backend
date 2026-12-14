@@ -42,7 +42,18 @@ const storage = {
     const out = getBucket().openUploadStream(`${folder}/${filename}`, {
       metadata: { folder, contentType: file.mimetype, originalName: file.originalname },
     });
-    // Images and docs keep the smaller limit; only videos may use the larger one\n    if (!isAllowedVideo(file.mimetype)) {\n      let bytes = 0;\n      file.stream.on('data', (chunk) => {\n        bytes += chunk.length;\n        if (bytes > MAX_MB * 1024 * 1024) {\n          file.stream.unpipe(out);\n          out.destroy(new multer.MulterError('LIMIT_FILE_SIZE'));\n        }\n      });\n    }\n    file.stream.pipe(out);
+    // Images and docs keep the smaller limit; only videos may use the larger one
+    if (!isAllowedVideo(file.mimetype)) {
+      let bytes = 0;
+      file.stream.on('data', (chunk) => {
+        bytes += chunk.length;
+        if (bytes > MAX_MB * 1024 * 1024) {
+          file.stream.unpipe(out);
+          out.destroy(new multer.MulterError('LIMIT_FILE_SIZE'));
+        }
+      });
+    }
+    file.stream.pipe(out);
     out.on('error', cb);
     out.on('finish', () => cb(null, { folder, filename, size: out.length, gridId: out.id }));
   },
